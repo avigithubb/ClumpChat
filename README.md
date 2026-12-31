@@ -46,7 +46,3 @@ npm run dev:frontend
 ```
 
 Open `http://localhost:5173` in two browser windows (or an incognito tab) to test real-time messaging, online status, typing indicators, and read receipts between users.
-
-## Documentation
-
-For complete architectural details, database schemas, REST API reference, Socket.IO event contracts, security model, and **Sources & References**, see [DOCUMENTATION.md](./DOCUMENTATION.md).
