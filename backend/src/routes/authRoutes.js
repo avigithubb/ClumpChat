@@ -1,6 +1,13 @@
 const express = require("express");
 const { body } = require("express-validator");
-const { register, login, logout, getMe, updateProfile } = require("../controllers/authController");
+const {
+  register,
+  login,
+  googleLogin,
+  logout,
+  getMe,
+  updateProfile,
+} = require("../controllers/authController");
 const { protect } = require("../middleware/authMiddleware");
 const { handleValidationErrors } = require("../utils/validators");
 
@@ -68,6 +75,7 @@ router.post(
   login
 );
 
+router.post("/google", googleLogin);
 router.post("/logout", protect, logout);
 router.get("/me", protect, getMe);
 

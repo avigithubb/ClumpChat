@@ -166,4 +166,60 @@ const updateProfile = async (req, res, next) => {
   }
 };
 
-module.exports = { register, login, logout, getMe, updateProfile };
+/**
+ * @route   POST /api/auth/google
+ * @desc    Authenticate or register user via Google ID token
+ * @access  Public
+ */
+const googleLogin = async (req, res, next) => {
+  try {
+    const { credential } = req.body;
+    if (!credential) {
+      return res.status(400).json({ message: "Google credential token is required." });
+    }
+
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    if (!clientId) {
+      return res.status(500).json({ message: "GOOGLE_CLIENT_ID is not configured on the server." });
+    }
+
+    const verifyRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+    );
+    const payload = await verifyRes.json();
+
+    if (!verifyRes.ok || payload.aud !== clientId || payload.email_verified !== "true") {
+      return res.status(401).json({ message: "Invalid or unverified Google token." });
+    }
+
+    const email = payload.email.toLowerCase().trim();
+    let user = await User.findOne({ $or: [{ googleId: payload.sub }, { email }] });
+
+    if (!user) {
+      user = await User.create({
+        name: (payload.name || email.split("@")[0]).trim(),
+        email,
+        googleId: payload.sub,
+        avatar: payload.picture || "",
+      });
+    } else if (!user.googleId) {
+      user.googleId = payload.sub;
+      if (!user.avatar && payload.picture) {
+        user.avatar = payload.picture;
+      }
+      await user.save();
+    }
+
+    const token = signToken(user._id);
+
+    res.json({
+      message: "Google login successful",
+      token,
+      user: user.toJSON(),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { register, login, googleLogin, logout, getMe, updateProfile };

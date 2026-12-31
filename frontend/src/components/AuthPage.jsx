@@ -41,7 +41,7 @@ const GoogleIcon = () => (
 );
 
 const AuthPage = () => {
-  const { login, register } = useAuth();
+  const { login, register, googleLogin } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
   const [mode, setMode] = useState("login");
@@ -119,17 +119,44 @@ const AuthPage = () => {
 
   const handleGoogleOAuth = () => {
     setError("");
+    setInfo("");
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-    const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
     if (!clientId) {
       setInfo(
-        "Google OAuth UI is ready. Add VITE_GOOGLE_CLIENT_ID (frontend) and GOOGLE_CLIENT_ID (backend) to your .env files to enable live Google Sign-In."
+        "Add VITE_GOOGLE_CLIENT_ID (frontend) and GOOGLE_CLIENT_ID (backend) to your .env files to enable Google Sign-In."
       );
       return;
     }
 
-    window.location.href = `${apiBase}/api/auth/google`;
+    if (!window.google?.accounts?.id) {
+      setError("Google Sign-In script is still loading. Please try again in a moment.");
+      return;
+    }
+
+    window.google.accounts.id.initialize({
+      client_id: clientId,
+      callback: async (response) => {
+        if (!response?.credential) {
+          setError("Google Sign-In did not return a credential.");
+          return;
+        }
+        setSubmitting(true);
+        try {
+          await googleLogin(response.credential);
+        } catch (err) {
+          setError(extractErrorMessage(err, "Google Sign-In failed."));
+        } finally {
+          setSubmitting(false);
+        }
+      },
+    });
+
+    window.google.accounts.id.prompt((notification) => {
+      if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+        setInfo("If the Google popup was blocked or dismissed, allow popups and try again.");
+      }
+    });
   };
 
   const handleSubmit = async (e) => {

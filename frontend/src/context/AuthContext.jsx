@@ -73,6 +73,15 @@ export const AuthProvider = ({ children }) => {
     [persistAuth]
   );
 
+  const googleLogin = useCallback(
+    async (credential) => {
+      const { data } = await api.post("/auth/google", { credential });
+      persistAuth(data.token, data.user);
+      return data.user;
+    },
+    [persistAuth]
+  );
+
   const logout = useCallback(async () => {
     try {
       if (token) {
@@ -103,6 +112,7 @@ export const AuthProvider = ({ children }) => {
         isAuthenticated: Boolean(token && user),
         register,
         login,
+        googleLogin,
         logout,
         updateProfile,
       }}
