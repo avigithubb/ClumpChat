@@ -19,10 +19,16 @@ const { uploadDir } = require("./middleware/uploadMiddleware");
 const app = express();
 const server = http.createServer(app);
 
-const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
-  .split(",")
-  .map((o) => o.trim())
-  .filter(Boolean);
+const allowedOrigins = Array.from(
+  new Set([
+    "http://localhost:5173",
+    "https://clumpchat-frontend.onrender.com",
+    ...(process.env.CLIENT_URL || "")
+      .split(",")
+      .map((o) => o.trim())
+      .filter(Boolean),
+  ])
+);
 
 const corsOptions = {
   origin: (origin, callback) => {
